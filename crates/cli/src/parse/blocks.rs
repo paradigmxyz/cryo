@@ -231,6 +231,11 @@ pub(crate) fn block_range_to_block_chunk(
         Ok(BlockChunk::Range(start_block, end_block))
     } else {
         let blocks = match skip {
+            Some(0) => {
+                return Err(ParseError::ParseError(
+                    "block skip must be greater than zero".to_string(),
+                ))
+            }
             Some(skip) => (start_block..=end_block)
                 .enumerate()
                 .filter(|(idx, _)| idx % (skip as usize) == 0)
@@ -605,6 +610,14 @@ mod tests {
     ) -> bool {
         let block_number = parse_block_number(block_ref, range_position, source).await.unwrap();
         block_number == expected
+    }
+
+    #[test]
+    fn zero_block_skip_is_rejected() {
+        assert!(matches!(
+            block_range_to_block_chunk(1, 3, false, Some(0), None),
+            Err(ParseError::ParseError(message)) if message == "block skip must be greater than zero"
+        ));
     }
 
     #[tokio::test]
